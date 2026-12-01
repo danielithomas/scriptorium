@@ -37,7 +37,7 @@ Access at `http://localhost:61208`
 | `KUMA_PORT` | `3001` | Host port for Uptime Kuma UI |
 | `KUMA_DATA` | `./uptime-kuma-data` | Host path for Uptime Kuma data |
 | `GLANCES_PORT` | `61208` | Host port for Glances web UI |
-| `COMPOSE_FILE` | *(unset)* | Set to `compose.yaml:compose.host-network.yaml` to put Uptime Kuma on host networking (below) |
+| `COMPOSE_FILE` | *(unset)* | Set to `compose.yaml:compose.host-network.yaml` to put Uptime Kuma on host networking, or add `compose.named-volume.yaml` for a named volume (both below). On Windows, separate them with `;` |
 
 ## Host networking for Uptime Kuma (opt-in)
 
@@ -73,6 +73,28 @@ To undo it, remove the line and run `docker compose up -d uptime-kuma` again.
 Monitors, history and settings live in the data directory either way.
 
 The override needs Docker Compose 2.24 or later, for `!reset`.
+
+## A named volume for Uptime Kuma's data (opt-in)
+
+`compose.named-volume.yaml` keeps Kuma's data in a named Docker volume,
+`uptime-kuma-data`, instead of the `KUMA_DATA` folder. Use it where that
+folder would be on a filesystem SQLite may not be safe on, such as a Windows
+drive bind-mounted into Docker Desktop. Kuma's database is SQLite in WAL mode,
+which needs shared memory and POSIX locks, and a named volume is on the Docker
+host's own filesystem.
+
+```bash
+COMPOSE_FILE=compose.yaml:compose.named-volume.yaml     # Linux, macOS
+COMPOSE_FILE=compose.yaml;compose.named-volume.yaml     # Windows
+```
+
+- The volume's name has no project prefix, so a backup can name it, and
+  renaming the folder can't orphan it.
+- It combines with host networking:
+  `compose.yaml:compose.host-network.yaml:compose.named-volume.yaml`.
+- To back it up or restore it, go through a container, for example
+  `docker run --rm -v uptime-kuma-data:/d:ro -v "$PWD":/out alpine tar czf /out/kuma.tgz -C /d .`,
+  with Kuma stopped so the database is consistent.
 
 ## Glances API
 
