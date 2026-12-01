@@ -1,0 +1,27 @@
+# Opt-in override: keep Uptime Kuma's data in a named Docker volume instead of
+# a host folder.
+#
+#   COMPOSE_FILE=compose.yaml:compose.named-volume.yaml    # in .env, Linux or macOS
+#   COMPOSE_FILE=compose.yaml;compose.named-volume.yaml    # in .env, Windows
+#
+# Compose separates COMPOSE_FILE's files with ':', except on Windows, where
+# it's ';' (COMPOSE_PATH_SEPARATOR).
+#
+# Use it where the data folder would sit on a filesystem SQLite may not be
+# safe on: a Windows drive bind-mounted into Docker Desktop's VM, or any
+# network share. Kuma's database is SQLite in WAL mode, which needs shared
+# memory and POSIX locks. A named volume is on the Docker host's own
+# filesystem: on Docker Desktop, the VM's ext4.
+#
+# The volume is named `uptime-kuma-data` exactly, without the project's prefix,
+# so a backup can name it, and renaming the stack's folder can't orphan it.
+# KUMA_DATA is ignored while this is on: Compose merges a service's volumes by
+# their target, and this one replaces the folder at /app/data.
+services:
+  uptime-kuma:
+    volumes:
+      - uptime-kuma-data:/app/data
+
+volumes:
+  uptime-kuma-data:
+    name: uptime-kuma-data
